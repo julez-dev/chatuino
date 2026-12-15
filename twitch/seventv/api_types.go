@@ -50,6 +50,7 @@ type (
 		Format     string `json:"format"`
 		StaticName string `json:"static_name"`
 		FrameCount int    `json:"frame_count"`
+		Size       int    `json:"size"` // bytes
 	}
 	Host struct {
 		URL   string  `json:"url"`

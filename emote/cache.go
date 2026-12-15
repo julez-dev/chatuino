@@ -628,35 +628,57 @@ func ffzEmoteURL(emote ffz.Emote) string {
 	return fmt.Sprintf("https://cdn.frankerfacez.com/emote/%d/1", emote.ID)
 }
 
-// pickSevenTVFile selects the best 1x file format from available files.
-// For animated emotes: prefers gif > avif > webp
-// For static emotes: prefers png > avif > webp
+// pickSevenTVFile selects the 1x file to download.
+//
+// Animated emotes use the smallest of gif, webp and avif, by the sizes the 7TV
+// API reports. All three decode in pure Go, and no format is reliably smallest:
+// across 867 animated emotes avif was smallest for about 60% and gif still won
+// for many small ones. Size matters because 7TV's CDN can serve as slowly as
+// ~20 KB/s, where a 770 KB gif takes over half a minute and its 390 KB avif half
+// that. When the API omits sizes, the order is gif > avif > webp as before.
+//
+// Static emotes prefer png > avif > webp.
 func pickSevenTVFile(animated bool, files []seventv.Files) string {
-	var preferred, fallback1, fallback2 string
 	if animated {
-		preferred, fallback1, fallback2 = "1x.gif", "1x.avif", "1x.webp"
-	} else {
-		preferred, fallback1, fallback2 = "1x.png", "1x.avif", "1x.webp"
+		if name := smallestSevenTVFile(files, "1x.gif", "1x.webp", "1x.avif"); name != "" {
+			return name
+		}
+		return pickSevenTVFileByOrder(files, "1x.gif", "1x.avif", "1x.webp")
 	}
 
-	var hasFallback1, hasFallback2 bool
+	return pickSevenTVFileByOrder(files, "1x.png", "1x.avif", "1x.webp")
+}
+
+// smallestSevenTVFile returns the smallest of the named files, or "" when none
+// of them is listed with a size.
+func smallestSevenTVFile(files []seventv.Files, names ...string) string {
+	var (
+		best     string
+		bestSize int
+	)
 	for _, f := range files {
-		switch f.Name {
-		case preferred:
-			return preferred
-		case fallback1:
-			hasFallback1 = true
-		case fallback2:
-			hasFallback2 = true
+		if f.Size <= 0 || !slices.Contains(names, f.Name) {
+			continue
+		}
+		if best == "" || f.Size < bestSize {
+			best, bestSize = f.Name, f.Size
 		}
 	}
 
-	if hasFallback1 {
-		return fallback1
+	return best
+}
+
+// pickSevenTVFileByOrder returns the first listed of names, in order of
+// preference, or else any 1x file.
+func pickSevenTVFileByOrder(files []seventv.Files, names ...string) string {
+	for _, name := range names {
+		for _, f := range files {
+			if f.Name == name {
+				return name
+			}
+		}
 	}
-	if hasFallback2 {
-		return fallback2
-	}
+
 	// last resort: return first 1x file found
 	for _, f := range files {
 		if strings.HasPrefix(f.Name, "1x") {
