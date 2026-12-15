@@ -22,10 +22,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	_ "golang.org/x/image/webp"
-
-	"github.com/gen2brain/avif"
-	awebp "github.com/gen2brain/webp"
+	// Pure Go ports of dav1d and libwebp: no cgo, no shared libraries, no
+	// WebAssembly runtime. vpx/webp also registers webp with image.Decode for
+	// static images.
+	"github.com/gen2brain/gav1d/avif"
+	awebp "github.com/gen2brain/vpx/webp"
 	"github.com/rs/zerolog/log"
 
 	"github.com/adrg/xdg"

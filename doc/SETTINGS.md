@@ -271,13 +271,13 @@ By default, graphic emotes and badges are one terminal row high. Set `graphic_sc
 
 Chatuino is statically compiled without dynamic library dependencies, allowing it to run on any system without additional requirements. Emote format support prioritizes native Go decoding for performance and stability.
 
-Chatuino prefers formats that can be decoded natively in Go:
-- **PNG** (static images) - Native Go support
-- **GIF** (animated images) - Native Go support
-- **WebP** (static images) - Native Go support
-- **AVIF** and **animated WebP** - Decoded via WASM (libavif/libwebp) when necessary
+All supported formats are decoded in pure Go, without cgo, shared libraries or a WebAssembly runtime:
+- **PNG** (static images) - Go standard library
+- **GIF** (animated images) - Go standard library
+- **WebP** (static and animated images) - [vpx](https://github.com/gen2brain/vpx), a port of libwebp
+- **AVIF** (static and animated images) - [gav1d](https://github.com/gen2brain/gav1d), a port of dav1d
 
-The WASM-based decoders may consume more memory but are only used as a fallback. Chatuino caches all decoded images, so each emote is decoded only once per session.
+Chatuino caches all decoded images, so each emote is decoded only once.
 
 Emotes are cached in the `~/.local/share/chatuino/emote` directory using the Kitty image transmission format, compressed with RFC 1950 ZLIB deflate compression.
 

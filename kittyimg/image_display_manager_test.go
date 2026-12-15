@@ -118,18 +118,22 @@ func TestDisplayManager_Convert_FreshDownload(t *testing.T) {
 }
 
 // TestDisplayManager_Convert_Codecs exercises the decoder paths backed by the
-// third-party AVIF and animated-WebP modules (avif.DecodeAll, webp.DecodeAll).
-// Those dependencies sit on 0.x versions, where a minor bump may change behavior
-// without breaking the build, so a compile-only check is not enough: real image
-// data has to go through the decoders.
+// third-party AVIF and animated-WebP modules (gav1d avif.DecodeAll, vpx
+// webp.DecodeAll). Those dependencies sit on 0.x versions, where a minor bump may
+// change behavior without breaking the build, so a compile-only check is not
+// enough: real image data has to go through the decoders, and every frame with
+// its delay has to come out. The expected frame counts and durations match what
+// libavif and libwebp produce for the same files.
 func TestDisplayManager_Convert_Codecs(t *testing.T) {
 	tests := []struct {
 		name        string
 		testdata    string
 		contentType string
+		frames      int
+		durationMS  int
 	}{
-		{name: "avif", testdata: "../emote/testdata/test.avif", contentType: "image/avif"},
-		{name: "animated webp", testdata: "../emote/testdata/animated.webp", contentType: "image/webp"},
+		{name: "avif", testdata: "../emote/testdata/test.avif", contentType: "image/avif", frames: 65, durationMS: 2150},
+		{name: "animated webp", testdata: "../emote/testdata/animated.webp", contentType: "image/webp", frames: 24, durationMS: 480},
 	}
 
 	for _, tt := range tests {
@@ -157,6 +161,19 @@ func TestDisplayManager_Convert_Codecs(t *testing.T) {
 			require.NoError(t, err)
 			require.NotEmpty(t, result.PrepareCommand)
 			require.NotEmpty(t, result.ReplacementText)
+
+			placed, ok := globalPlacedImages.Load(tt.name)
+			require.True(t, ok)
+			decoded := placed.(DecodedImage)
+			require.Len(t, decoded.Images, tt.frames)
+
+			var duration int
+			for _, frame := range decoded.Images {
+				require.Positive(t, frame.Width)
+				require.Positive(t, frame.Height)
+				duration += frame.DelayInMS
+			}
+			require.Equal(t, tt.durationMS, duration)
 		})
 	}
 }

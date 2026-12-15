@@ -29,7 +29,6 @@ builds:
       - amd64
       - arm64
     tags:
-      - nodynamic
       - netgo
       - webdist
     ldflags:
