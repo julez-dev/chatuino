@@ -134,6 +134,7 @@ type KittyDisplayUnit struct {
 }
 
 type DisplayManager struct {
+	sixel       *SixelOutput
 	fs          afero.Fs
 	rows        int
 	passthrough bool
@@ -151,7 +152,8 @@ type CellSize struct {
 
 // DisplayOptions configures how images are displayed.
 type DisplayOptions struct {
-	Rows int // terminal rows an image spans, clamped to [1, MaxRows]
+	Sixel *SixelOutput
+	Rows  int // terminal rows an image spans, clamped to [1, MaxRows]
 
 	// Passthrough wraps every kitty command for tmux's allow-passthrough mode.
 	Passthrough bool
@@ -165,6 +167,7 @@ type DisplayOptions struct {
 func NewDisplayManager(fs afero.Fs, cell CellSize, opts DisplayOptions) *DisplayManager {
 	return &DisplayManager{
 		fs:          fs,
+		sixel:       opts.Sixel,
 		cell:        cell,
 		rows:        min(max(opts.Rows, 1), MaxRows),
 		passthrough: opts.Passthrough,
@@ -222,6 +225,9 @@ func (d *DisplayManager) colsFor(width, height int) int {
 }
 
 func (d *DisplayManager) Convert(unit DisplayUnit) (KittyDisplayUnit, error) {
+	if d.sixel != nil {
+		return d.sixel.convert(d, unit)
+	}
 	// 1st: image was already placed in this session, reusing placement
 	if cached, ok := globalPlacedImages.Load(unit.ID); ok {
 		i, ok := cached.(DecodedImage)
@@ -292,6 +298,10 @@ func (d *DisplayManager) Convert(unit DisplayUnit) (KittyDisplayUnit, error) {
 }
 
 func (d *DisplayManager) CleanupOldImagesCommand(maxAge time.Duration) string {
+	if d.sixel != nil {
+		d.sixel.cleanup(maxAge)
+		return ""
+	}
 	var cmd strings.Builder
 
 	globalPlacedImages.Range(func(key, value any) bool {
@@ -313,6 +323,10 @@ func (d *DisplayManager) CleanupOldImagesCommand(maxAge time.Duration) string {
 }
 
 func (d *DisplayManager) CleanupAllImagesCommand() string {
+	if d.sixel != nil {
+		d.sixel.cleanup(0)
+		return ""
+	}
 	var cmd strings.Builder
 
 	globalPlacedImages.Range(func(key, value any) bool {

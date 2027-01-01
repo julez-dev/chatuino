@@ -254,8 +254,19 @@ chatuino --tab notification --tab mention --tab user1@streamer1`,
 				displayManager *kittyimg.DisplayManager
 			)
 
+			var output io.Writer = os.Stdout
 			if settings.Chat.GraphicEmotes || settings.Chat.GraphicBadges {
-				support := detectImageSupport()
+				var support graphicsSupport
+				var sixel *kittyimg.SixelOutput
+				if settings.Chat.GraphicProtocol == "sixel" {
+					if os.Getenv("TMUX") != "" || os.Getenv("STY") != "" {
+						return fmt.Errorf("sixel requires a direct terminal connection")
+					}
+					sixel = kittyimg.NewSixelOutput(os.Stdout)
+					output = sixel
+				} else {
+					support = detectImageSupport()
+				}
 				if !support.Available() {
 					return support.unavailableError(save.SettingsPath())
 				}
@@ -266,6 +277,7 @@ chatuino --tab notification --tab mention --tab user1@streamer1`,
 				}
 
 				displayManager = kittyimg.NewDisplayManager(afero.NewOsFs(), cell, kittyimg.DisplayOptions{
+					Sixel:       sixel,
 					Rows:        settings.Chat.GraphicScale,
 					Passthrough: support.Passthrough,
 					CellSize:    getTermCellWidthHeight,
@@ -358,6 +370,7 @@ chatuino --tab notification --tab mention --tab user1@streamer1`,
 			p := tea.NewProgram(
 				root,
 				tea.WithContext(ctx),
+				tea.WithOutput(output),
 			)
 
 			// Connect the pool to the Bubble Tea program

@@ -113,3 +113,17 @@ func TestSetThemeSetting_KeepsNestedIndentation(t *testing.T) {
 	require.Contains(t, string(written), "moderation:\n  store_chat_logs: false", "nested blocks keep their two-space indentation")
 	require.Contains(t, string(written), "theme: dracula")
 }
+
+func TestGraphicProtocol(t *testing.T) {
+	s := BuildDefaultSettings()
+	for _, name := range []string{"", "kitty", "sixel"} {
+		s.Chat.GraphicProtocol = name
+		require.NoError(t, s.validate())
+	}
+	s.Chat.GraphicScale = 2
+	require.Error(t, s.validate())
+	s.Chat.GraphicProtocol = "kitty"
+	require.NoError(t, s.validate())
+	s.Chat.GraphicProtocol = "unknown"
+	require.Error(t, s.validate())
+}

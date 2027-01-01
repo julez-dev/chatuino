@@ -56,6 +56,7 @@ type ModerationSettings struct {
 type ChatSettings struct {
 	GraphicBadges              bool   `yaml:"graphic_badges"`
 	GraphicEmotes              bool   `yaml:"graphic_emotes"`
+	GraphicProtocol            string `yaml:"graphic_protocol"`
 	GraphicScale               int    `yaml:"graphic_scale"` // Height of graphic emotes/badges in terminal rows (1-4), default: 1
 	DisableBadges              bool   `yaml:"disable_badges"`
 	DisablePaddingWrappedLines bool   `yaml:"disable_padding_wrapped_lines"`
@@ -117,6 +118,15 @@ func (s Settings) validate() error {
 		}
 	}
 
+	switch s.Chat.GraphicProtocol {
+	case "", "kitty":
+	case "sixel":
+		if s.Chat.GraphicScale > 1 {
+			return fmt.Errorf("sixel requires chat.graphic_scale 1")
+		}
+	default:
+		return fmt.Errorf("chat.graphic_protocol must be kitty or sixel")
+	}
 	if s.Chat.GraphicScale < 0 || s.Chat.GraphicScale > maxGraphicScale {
 		return fmt.Errorf("chat.graphic_scale must be between 1 and %d, got %d", maxGraphicScale, s.Chat.GraphicScale)
 	}
