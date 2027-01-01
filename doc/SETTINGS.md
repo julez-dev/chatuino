@@ -28,6 +28,7 @@ chat:
   # NOTE: Read the README for more information about emote rendering before enabling this feature
   graphic_emotes: true # Display emotes as images instead of text; Default: false
   graphic_badges: true # Display badges as images instead of text; Default: false
+  graphic_protocol: kitty # Optional: sixel for static, single-row graphics
   graphic_scale: 2 # Height of graphic emotes/badges in terminal rows (1-4). Lines containing images take up this many rows; Default: 1
   disable_badges: false # Hide badges entirely; Default: false
   smooth_scroll: true # Animate chat scrolling when new messages arrive; Default: false
@@ -251,7 +252,19 @@ Chatuino can display images and animated images as Twitch emotes using the Kitty
 
 That method requires a terminal that renders Unicode placeholders. As of October 2026 that is **kitty >= 0.28, Ghostty and iTerm2 >= 3.6.7**. On macOS all three work. Ghostty 1.4 and newer animates emotes like kitty; older Ghostty versions and iTerm2 display animated emotes as static images. WezTerm, Konsole, Warp and Rio implement parts of the kitty protocol but not placeholders; foot, Windows Terminal and mintty are sixel-only; Alacritty, VTE/GNOME Terminal and Apple Terminal have no inline image support.
 
-Because graphic emotes are opt-in, Chatuino refuses to start when `graphic_emotes` or `graphic_badges` is enabled on a setup that cannot display the images. The error names the detected terminal and the settings file; disable the settings or switch to a supported terminal to start. Graphic emotes are not available on Windows.
+For the default Kitty protocol, Chatuino refuses to start when `graphic_emotes` or `graphic_badges` is enabled on a setup that cannot display the images. The error names the detected terminal and the settings file; disable the settings or switch to a supported terminal to start. Graphic emotes are not available on Windows.
+
+#### Sixel (experimental)
+
+On a Unix terminal with Sixel enabled and a reported cell size in pixels, set
+`chat.graphic_protocol: sixel`, enable `graphic_emotes` or `graphic_badges`, and
+use `graphic_scale: 1`. This is a manual choice. Check terminal support first.
+Use a direct connection without tmux or screen.
+
+Sixel renders the first frame only. Each column is drawn separately after text
+layout so wrapping and partial redraws keep their positions. Pixel graphics
+may need a redraw after scrolling or changing font size. Kitty-specific hover
+previews are unavailable. Remove `graphic_protocol` to restore Kitty detection.
 
 #### tmux
 
